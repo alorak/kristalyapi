@@ -21,6 +21,7 @@ const LOSS={
  p1:['Simetri P1 olarak yazıldı; tüm atomlar açık listede.','Symmetry written as P1 with every atom listed.'],
  centring:['Merkezleme SHELX LATT türlerine uymadı; yapı P1 olarak yazıldı.','Centring does not match a SHELX LATT type; structure written as P1.'],
  adp:['Anizotropik ADP bu biçime aktarılmadı.','Anisotropic ADPs were not written.'],
+ poscarOccupancy:['POSCAR doluluk taşımaz; kısmi dolu atomlar tam atom olarak yazıldı.','POSCAR has no occupancy; partially occupied atoms were written as full atoms.'],
  occupancy:['XSF doluluk taşımaz; kısmi dolu atomlar tam atom olarak yazıldı.','XSF has no occupancy; partially occupied atoms were written as full atoms.'],
  qePlaceholders:['Psödopotansiyel adları, ecutwfc/ecutrho ve k-noktası örgüsü yer tutucudur; hesaptan önce değiştirin.','Pseudopotential names, ecutwfc/ecutrho and the k-point mesh are placeholders; set them before running.'],
  castepPlaceholders:['Yalnız yapı yazıldı; hesap ayarları (.param) ve psödopotansiyeller ayrıca gerekir.','Only the structure was written; calculation settings (.param) and pseudopotentials are needed separately.'],
@@ -173,6 +174,35 @@ export function xsfStructureText(model){
  }else rows=[...header(losses,'#'),'CRYSTAL','PRIMVEC',...model.basis.map(v=>v.map(x=>f(x,9)).join(' ')),
   'PRIMCOORD',model.sites.length+' 1',...atoms];
  return {text:rows.join('\n')+'\n',losses};
+}
+
+/* ---- VASP POSCAR (Direct) ------------------------------------------------- */
+
+/** VASP POSCAR text with the lattice in Å (scale 1.0) and Direct (fractional)
+ * coordinates wrapped into [0,1). Atoms of one species are grouped in order of
+ * first appearance, as the species/count lines require. POSCAR has no comment
+ * lines, so losses are returned only. Unknown symbols (e.g. X from an old
+ * symbol-less POSCAR) are kept rather than rejected. */
+export function poscarText(model,{digits=9}={}){
+ if(!model||!Array.isArray(model.sites)||!model.sites.length)throw Error('Dışa aktarılacak atom yok.');
+ if(model.sites.length>5000)throw Error('Dışa aktarma en çok 5000 atom içindir.');
+ if(!Array.isArray(model.basis)||model.basis.length!==3||model.basis.some(v=>!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)))
+  throw Error('POSCAR için geçerli örgü vektörleri gerekir.');
+ for(const s of model.sites)if(![s.x,s.y,s.z].every(Number.isFinite))throw Error('Atom koordinatı sonlu olmalı: '+s.label);
+ const symbol=s=>String(s.symbol||'X').replace(/[^A-Za-z]/g,'')||'X';
+ const species=[...new Set(model.sites.map(symbol))];
+ const groups=species.map(e=>model.sites.filter(s=>symbol(s)===e));
+ const num=v=>f(v,digits).padStart(digits+5);
+ const width=Math.max(...species.map(e=>e.length),...groups.map(g=>String(g.length).length))+2;
+ const losses=[];
+ if(partial(model))losses.push(loss('poscarOccupancy'));
+ if(model.sites.some(s=>s.magneticMoment))losses.push(loss('magnetic'));
+ if(model.sites.some(s=>s.adp))losses.push(loss('adp'));
+ const rows=[String(model.name||'POSCAR').replace(/\s+/g,' ').trim()||'POSCAR','   1.0',
+  ...model.basis.map(v=>v.map(num).join(' ')),
+  species.map(e=>e.padStart(width)).join(''),groups.map(g=>String(g.length).padStart(width)).join(''),'Direct',
+  ...groups.flat().map(s=>[s.x,s.y,s.z].map(v=>num(wrap(v))).join(' '))];
+ return {text:rows.join('\n')+'\n',losses,species:species.map((e,i)=>({symbol:e,count:groups[i].length}))};
 }
 
 /* ---- Magnetic CIF (P1, BNS 1.1) --------------------------------------------- */

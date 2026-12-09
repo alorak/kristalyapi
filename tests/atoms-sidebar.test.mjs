@@ -132,3 +132,12 @@ test('moving the bond slider switches to manual distance rather than auto radii'
  // Explicit pair rules and automatic radius cap remain available on demand.
  assert.match(editor,/auto\?Math\.min\(cut,estimate\):cut/);
 });
+
+test('atom tab shows the unit cell as POSCAR Direct text shared with the export',()=>{
+ assert.match(html,/<details id="poscarPreview" class="poscar-preview">/);
+ assert.match(html,/<pre id="poscarPreviewText"/);
+ assert.match(editor,/function exportPoscar\(\)\{\n const \{text,losses\}=poscarText\(structureExportModel\(true\)\)/);
+ assert.match(editor,/\$\('poscarPreview'\)\.addEventListener\('toggle',updatePoscarPreview\)/);
+ assert.match(editor,/updateSurfaceStatus\(\);updatePoscarPreview\(\);/,'refreshed after every rebuild');
+ assert.match(styles,/\.poscar-preview-text\{[^}]*white-space:pre/);
+});

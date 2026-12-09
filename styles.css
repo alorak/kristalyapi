@@ -1398,6 +1398,16 @@ body.lesson-open #app{display:none!important}
  white-space:nowrap;
 }
 #leftAtomsPane .site-list-counter strong{font-size:11px;color:#316d9a;font-variant-numeric:tabular-nums}
+/* POSCAR (Direct) view of the unit cell: monospace, scrolls inside the 318px
+   sidebar instead of wrapping coordinate columns. */
+#leftAtomsPane .poscar-preview{margin-top:14px;border:1px solid #dce5ee;border-radius:8px;background:#f8fbfe;padding:0 10px}
+#leftAtomsPane .poscar-preview>summary{padding:9px 0;cursor:pointer;font-size:12px;font-weight:700;color:#316d9a}
+#leftAtomsPane .poscar-preview[open]>summary{border-bottom:1px solid #e3ebf3}
+#leftAtomsPane .poscar-preview-text{margin:10px 0 0;padding:8px 7px;max-height:320px;overflow:auto;white-space:pre;
+ font:10.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;
+ color:#1f3a52;background:#fff;border:1px solid #dce5ee;border-radius:6px}
+#leftAtomsPane .poscar-preview-text:empty{display:none}
+#leftAtomsPane .poscar-preview .actionrow{margin:9px 0 10px}
 #leftAtomsPane .site-list{display:flex;flex-direction:column;gap:8px;min-width:0}
 #leftAtomsPane .site-entry{
  min-width:0;border:1px solid #dae5f0;border-radius:11px;background:#fbfdff;

@@ -26,7 +26,7 @@ import {initBrowserDftLab} from './browser-dft-lab.js';
 import {textOutline,svgPathData,pdfPathData,postScriptPathData,visibleLineIntervals,sphereShade,SPHERE_GRADIENT,mixHex,pngWithDpi,lzwEncode,niceScaleLength,asciiText} from './export-graphics.js';
 import {crystallographicView,rotateVector,normalizedViewSettings,DEFAULT_VIEW_SETTINGS,lightDirection,depthCueFactor,contrastingInk,RADIUS_SETS,COLOR_SCHEMES,ELEMENT_DATA_SOURCE,shannonOptions,displayRadius,schemeColor,normalizedIonicChoices} from './view-settings.js';
 import {symmetryOperations,geometryTable,geometryCsv,geometryCif,formatWithSu,hydrogenBonds} from './geometry-table.js';
-import {shelxResText,castepCellText,qeStructureInputText,xsfStructureText,magneticCifText} from './structure-export.js';
+import {shelxResText,castepCellText,qeStructureInputText,xsfStructureText,magneticCifText,poscarText} from './structure-export.js';
 import {MIN_SLAB_VACUUM_ANGSTROM,slabAnalysis,suggestBandPath,bandCapacityAdvice,bandCapacityFrom} from './qe-electronic-setup.js';
 import {parseConvergenceView,verifyConvergenceFileHashes,renderConvergenceView} from './qe-convergence-view.js';
 import { parseDefectComparisonResult,renderDefectComparison } from './qe-defect-compare-view.js';
@@ -4211,7 +4211,7 @@ function drawHydrogenBonds(entry){
 function build(){
  radiusFallbacks=new Set();sceneBoundsCache=null;
  // Runs once this synchronous build has finished and radius fallbacks are known.
- if(typeof queueMicrotask==='function')queueMicrotask(()=>{if($('radiusNote'))updateRadiusNote();updateHydrogenBondStatus();updateClipStatus();updateSurfaceStatus();});
+ if(typeof queueMicrotask==='function')queueMicrotask(()=>{if($('radiusNote'))updateRadiusNote();updateHydrogenBondStatus();updateClipStatus();updateSurfaceStatus();updatePoscarPreview();});
  const buildStarted=performance.now();
  try{state.cell=validateCell(state.cell);syncBondCutLimits();if(!Array.isArray(state.sites)||!state.sites.length)throw Error('En az bir atom gereklidir.');
  state.rep=state.rep.map(v=>clamp(Math.trunc(v)||1,1,6));
@@ -9454,10 +9454,34 @@ function exportCif(){
   inform('Kristal değişti: CIF yeniden üretildi. Yazar ve yayın kaynakları korunabilir; yapıya bağlı ölçüm/rafinman kayıtları ve eski depo kimliği taşınmadı. Orijinal CIF arşivini ayrıca saklayın.');
 }
 function exportPoscar(){
- const outSites=state.symmetryEnabled?expandSites(state.sites,state.sgSetting,1000):state.sites;
- const B=basis(state.cell),species=[...new Set(outSites.map(s=>s.symbol))],rows=[state.name,'1.0',...B.map(v=>v.toArray().map(n=>n.toFixed(9)).join(' ')),species.join(' '),species.map(s=>outSites.filter(a=>a.symbol===s).length).join(' '),'Direct'];
- for(const sp of species)for(const s of outSites.filter(a=>a.symbol===sp))rows.push([s.x,s.y,s.z].map(v=>frac(+v).toFixed(9)).join(' '));
- download('POSCAR',rows.join('\n')+'\n');
+ const {text,losses}=poscarText(structureExportModel(true));
+ download('POSCAR',text);
+ if(losses.length)inform('Aktarılamayanlar: '+losses.map(l=>l.tr).join(' '));
+}
+/* Read-only POSCAR view of the current unit cell: lattice vectors in Å and
+   Direct (fractional) coordinates of every atom in the cell. Same layout as
+   exportPoscar, 6 decimals so it fits the sidebar (the file keeps 9).
+   Rendered only while the panel is open. */
+function updatePoscarPreview(){
+ const panel=$('poscarPreview');if(!panel||!panel.open)return;
+ const en=window.CrystalI18n?.language==='en';
+ try{
+  const {text,losses,species}=poscarText(structureExportModel(true),{digits:6});
+  $('poscarPreviewText').textContent=text;
+  const total=species.reduce((n,s)=>n+s.count,0);
+  const summary=(en?'Unit cell: ':'Birim hücre: ')+total+(en?' atoms · ':' atom · ')+species.map(s=>s.symbol+s.count).join(' ');
+  $('poscarPreviewNote').textContent=[summary,...losses.map(l=>en?l.en:l.tr)].join(' · ');
+ }catch(error){
+  $('poscarPreviewText').textContent='';
+  $('poscarPreviewNote').textContent=(en?'POSCAR view unavailable: ':'POSCAR görünümü oluşturulamadı: ')+error.message;
+ }
+}
+async function copyPoscarPreview(){
+ const text=$('poscarPreviewText').textContent;if(!text)return;
+ const en=window.CrystalI18n?.language==='en';
+ try{await navigator.clipboard.writeText(text);inform(en?'POSCAR copied.':'POSCAR panoya kopyalandı.');}
+ catch{const range=document.createRange();range.selectNodeContents($('poscarPreviewText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+  inform(en?'Clipboard blocked; text is selected, press Ctrl+C.':'Pano erişimi engellendi; metin seçildi, Ctrl+C ile kopyalayın.');}
 }
 function exportXyz(){const q=[String(atomData.length),state.name+' | visible supercell '+state.rep.join('x')];for(const a of atomData)q.push(a.site.symbol+' '+a.pos.toArray().map(v=>v.toFixed(8)).join(' '));download(safeName(state.name)+'.xyz',q.join('\n')+'\n');}
 function pdbExportText(cell,sites){
@@ -12138,6 +12162,10 @@ function bind(){
  };
  window.addEventListener('crystal-language-change',renderDisorderSummary);
  window.addEventListener('crystal-language-change',renderSites);
+ window.addEventListener('crystal-language-change',updatePoscarPreview);
+ $('poscarPreview').addEventListener('toggle',updatePoscarPreview);
+ $('poscarCopy').onclick=copyPoscarPreview;
+ $('poscarDownload').onclick=()=>{try{exportPoscar();}catch(error){inform(error.message);}};
  $('siteStyleSite').onchange=renderSiteStyleControls;
  for(const [id,field] of [['siteStyleColor','visualColor'],['siteStyleScale','visualScale'],['sitePolyColor','polyColor'],['sitePolyOpacity','polyOpacity'],['siteStyleOpacity','visualOpacity'],['siteLabelText','labelText']])
   $(id).onchange=event=>updateSiteVisual(field,event.target.value);
