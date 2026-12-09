@@ -136,8 +136,19 @@ test('moving the bond slider switches to manual distance rather than auto radii'
 test('atom tab shows the unit cell as POSCAR Direct text shared with the export',()=>{
  assert.match(html,/<details id="poscarPreview" class="poscar-preview">/);
  assert.match(html,/<pre id="poscarPreviewText"/);
- assert.match(editor,/function exportPoscar\(\)\{\n const \{text,losses\}=poscarText\(structureExportModel\(true\)\)/);
+ assert.match(editor,/function exportPoscar\(sortAxis=null\)\{\n const \{text,losses\}=poscarText\(structureExportModel\(true\),\{sortAxis\}\)/);
  assert.match(editor,/\$\('poscarPreview'\)\.addEventListener\('toggle',updatePoscarPreview\)/);
  assert.match(editor,/updateSurfaceStatus\(\);updatePoscarPreview\(\);/,'refreshed after every rebuild');
  assert.match(styles,/\.poscar-preview-text\{[^}]*white-space:pre/);
+});
+
+test('toolbar opens the a/b/c projection panel; POSCAR panel has axis rows and ordering',()=>{
+ assert.match(html,/id="performanceBtn"[\s\S]*?<\/button>\s*<button id="axisProjectionBtn" class="view-tool"[^>]*aria-controls="axisProjectionPanel"/);
+ assert.match(html,/<section id="axisProjectionPanel" class="axis-projection-panel"[^>]*hidden>/);
+ assert.match(html,/<select id="poscarOrder">/);
+ assert.match(html,/id="poscarAxes"/);
+ assert.match(editor,/updatePoscarPreview\(\);updateAxisProjections\(\);/,'projections refresh after every rebuild');
+ assert.match(editor,/\$\('axisProjectionGrid'\)\.addEventListener\('click'/);
+ assert.match(editor,/async function selectExportFormat\(format\)\{\n const action=exportFunction\(format\);\n try\{\n  await action\(\);/,'export menu calls exportPoscar without a sort axis');
+ assert.match(styles,/#axisProjectionPanel\[hidden\]\{display:none!important\}/);
 });

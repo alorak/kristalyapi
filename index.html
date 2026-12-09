@@ -266,7 +266,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <details id="poscarPreview" class="poscar-preview">
      <summary>Kesirli birim hücre · POSCAR (Direct)</summary>
      <p class="hint">VASP POSCAR düzeni: başlık, ölçek (1.0), Å cinsinden a, b, c örgü vektörleri (satır başına bir vektör), element ve atom sayısı satırları, ardından her atomun Direct (kesirli, 0–1) x y z koordinatı. Simetri açıksa birim hücredeki tüm atomlar listelenir. Önizleme ve kopya 6, indirilen dosya 9 ondalık basamak kullanır.</p>
+     <div id="poscarAxes" class="poscar-axes" role="list" aria-label="Örgü vektörleri"></div>
+     <label class="field poscar-order"><span>Atom sırası (tür grupları korunur)</span><select id="poscarOrder"><option value="" selected>Dosya sırası</option><option value="0">x (a ekseni) değerine göre</option><option value="1">y (b ekseni) değerine göre</option><option value="2">z (c ekseni) değerine göre</option></select></label>
      <pre id="poscarPreviewText" class="poscar-preview-text" tabindex="0" aria-label="POSCAR önizlemesi"></pre>
+     <div id="poscarLayers" class="poscar-layers" hidden></div>
      <p id="poscarPreviewNote" class="hint" role="status"></p>
      <div class="actionrow"><button id="poscarCopy" type="button" class="small">Kopyala</button><button id="poscarDownload" type="button" class="small">POSCAR indir</button></div>
     </details>
@@ -329,8 +332,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <button id="sideBtn" class="view-tool" type="button" aria-label="Yandan görünüm" title="Yandan görünüm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10l3 4v12H8zM8 4 3 8v12h18M3 8h18"/></svg></button>
     <button id="projectionBtn" class="view-tool" type="button" aria-pressed="false" aria-label="Perspektif görünümü; ortografiye geç" title="Perspektif / ortografik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg></button>
     <button id="performanceBtn" class="view-tool" type="button" aria-label="Performans paneli" title="Performans ve LOD" aria-controls="performancePanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18v-5m5 5V9m5 9V5m5 13v-8M2 20h20"/></svg></button>
+    <button id="axisProjectionBtn" class="view-tool" type="button" aria-label="a, b, c izdüşümleri" title="a · b · c izdüşümleri" aria-controls="axisProjectionPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="6" height="10" rx="1"/><rect x="9" y="7" width="6" height="10" rx="1"/><rect x="16" y="7" width="6" height="10" rx="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
    </div>
   </div>
+  <section id="axisProjectionPanel" class="axis-projection-panel" aria-label="Birim hücre a, b, c izdüşümleri" hidden>
+   <div class="performance-head"><strong>Birim hücre izdüşümleri · a / b / c</strong><button id="axisProjectionClose" type="button" aria-label="İzdüşüm panelini kapat">×</button></div>
+   <div id="axisProjectionGrid" class="axis-projection-grid"></div>
+   <p id="axisProjectionStatus" class="axis-projection-status" role="status"></p>
+   <div class="axis-projection-actions"><label class="check"><input id="axisProjectionLabels" type="checkbox"> Atom etiketleri</label><button id="axisProjectionSvg" type="button" class="small">SVG indir (3 panel)</button></div>
+   <p class="hint">Her panel tek birim hücreyi ilgili eksen boyunca ortografik izdüşümle gösterir; bakılan eksen izleyiciye doğrudur (⊙). Yüzey, kenar ve köşedeki eşdeğer atomlar açık tonla eklenir. Bir panele tıklamak 3B görünümü o eksen boyunca çevirir. Süperhücre, görünür sınırlar ve kesme düzlemleri bu panellere uygulanmaz.</p>
+  </section>
   <section id="performancePanel" class="performance-panel" aria-label="Performans ve LOD ölçümleri" hidden>
    <div class="performance-head"><strong>Performans · Paket 10.7</strong><button id="performanceClose" type="button" aria-label="Performans panelini kapat">×</button></div>
    <label class="performance-select">Atom görsel ayrıntısı
