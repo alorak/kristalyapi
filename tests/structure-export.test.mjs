@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {shelxSymmetry,shelxResText,castepCellText,qeStructureInputText,xsfStructureText,magneticCifText} from '../structure-export.js';
+import {shelxSymmetry,shelxResText,castepCellText,qeStructureInputText,xsfStructureText,magneticCifText,poscarText} from '../structure-export.js';
 
 const app=fs.readFileSync(new URL('../crystal-app.js',import.meta.url),'utf8');
 const SPACE_GROUPS=JSON.parse(app.match(/^const SPACE_GROUPS=(\{.*\});$/m)[1]);
@@ -73,4 +73,30 @@ test('magnetic CIF: P1 BNS 1.1 with crystal-axis moment components',()=>{
  back.forEach((v,i)=>assert.ok(Math.abs(v-moment[i])<1e-4,back+' vs '+moment));
  assert.throws(()=>magneticCifText({...model,symmetry:{pairs:[['x,y,z','0,0,0']]}}),/P1/);
  assert.throws(()=>magneticCifText({...model,sites:[{...model.sites[0],magneticMoment:undefined}]}),/moment/);
+});
+
+test('POSCAR Direct: Å lattice, grouped species, wrapped fractional coordinates',()=>{
+ const sites=[{symbol:'Na',label:'Na1',x:0,y:0,z:0},{symbol:'Cl',label:'Cl1',x:.5,y:.5,z:.5},
+  {symbol:'Na',label:'Na2',x:1,y:.5,z:-.5},{symbol:'Cl',label:'Cl2',x:1.25,y:0,z:0,occupancy:.5}];
+ const {text,losses,species}=poscarText({name:'NaCl\ntest',...cubic(5.64),sites});
+ const lines=text.trimEnd().split('\n');
+ assert.equal(lines[0],'NaCl test','title stays on one line');
+ assert.equal(lines[1].trim(),'1.0');
+ assert.deepEqual(lines.slice(2,5).map(l=>l.trim().split(/\s+/).map(Number)),[[5.64,0,0],[0,5.64,0],[0,0,5.64]]);
+ assert.deepEqual(lines[5].trim().split(/\s+/),['Na','Cl']);
+ assert.deepEqual(lines[6].trim().split(/\s+/).map(Number),[2,2]);
+ assert.equal(lines[7],'Direct');
+ const coords=lines.slice(8).map(l=>l.trim().split(/\s+/).map(Number));
+ assert.deepEqual(coords,[[0,0,0],[0,.5,.5],[.5,.5,.5],[.25,0,0]],'species grouped in first-seen order, wrapped into [0,1)');
+ assert.ok(coords.flat().every(v=>v>=0&&v<1));
+ assert.deepEqual(species,[{symbol:'Na',count:2},{symbol:'Cl',count:2}]);
+ assert.deepEqual(losses.map(l=>l.code),['poscarOccupancy']);
+ assert.ok(lines.slice(8).every(l=>l.length===lines[8].length),'fixed-width columns');
+});
+
+test('POSCAR keeps symbol-less X sites and rejects broken lattices',()=>{
+ const {text}=poscarText({name:'old',...cubic(3),sites:[{symbol:'X',x:.1,y:.2,z:.3}]},{digits:6});
+ assert.match(text,/\n\s+X\n\s+1\nDirect\n\s+0\.100000\s+0\.200000\s+0\.300000\n$/);
+ assert.throws(()=>poscarText({name:'bad',cell:{},basis:[[1,0,0],[0,1,0]],sites:[{symbol:'Si',x:0,y:0,z:0}]}),/örgü/);
+ assert.throws(()=>poscarText({name:'bad',...cubic(3),sites:[]}),/atom yok/);
 });

@@ -263,6 +263,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
      <small>Görünüm ayarları seçili atom konumuna özgüdür; proje ve geri alma geçmişinde korunur. Gizleme ve opaklık yalnız görünümü değiştirir: atom yapıda, simetride ve koordinat dışa aktarımlarında kalır. Boş etiket metni element simgesini (dışa aktarmada seçilen etiket türünü) kullanır; pozitif dikey ofset etiketi yukarı taşır.</small>
     </div></div>
     <p class="hint">Kesirli koordinatlar (x, y, z) her atomun altında düzenlenebilir. 3B görünümde seçilen atomlar burada vurgulanır; simetri açıksa eşdeğer görüntüler kaynak asimetrik atom satırında gösterilir.</p>
+    <details id="poscarPreview" class="poscar-preview">
+     <summary>Kesirli birim hücre · POSCAR (Direct)</summary>
+     <p class="hint">VASP POSCAR düzeni: başlık, ölçek (1.0), Å cinsinden a, b, c örgü vektörleri (satır başına bir vektör), element ve atom sayısı satırları, ardından her atomun Direct (kesirli, 0–1) x y z koordinatı. Simetri açıksa birim hücredeki tüm atomlar listelenir. Önizleme ve kopya 6, indirilen dosya 9 ondalık basamak kullanır.</p>
+     <pre id="poscarPreviewText" class="poscar-preview-text" tabindex="0" aria-label="POSCAR önizlemesi"></pre>
+     <p id="poscarPreviewNote" class="hint" role="status"></p>
+     <div class="actionrow"><button id="poscarCopy" type="button" class="small">Kopyala</button><button id="poscarDownload" type="button" class="small">POSCAR indir</button></div>
+    </details>
   </div>
    </div>
   </div>

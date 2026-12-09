@@ -239,6 +239,11 @@
 
 
   ['Atom konumları','Atomic sites'],
+  ['Kesirli birim hücre · POSCAR (Direct)','Fractional unit cell · POSCAR (Direct)'],
+  ['VASP POSCAR düzeni: başlık, ölçek (1.0), Å cinsinden a, b, c örgü vektörleri (satır başına bir vektör), element ve atom sayısı satırları, ardından her atomun Direct (kesirli, 0–1) x y z koordinatı. Simetri açıksa birim hücredeki tüm atomlar listelenir. Önizleme ve kopya 6, indirilen dosya 9 ondalık basamak kullanır.','VASP POSCAR layout: title, scale (1.0), lattice vectors a, b, c in Å (one vector per line), element and atom-count lines, then the Direct (fractional, 0–1) x y z coordinates of every atom. With symmetry on, every atom of the unit cell is listed. The preview and copy use 6 decimals; the downloaded file uses 9.'],
+  ['POSCAR önizlemesi','POSCAR preview'],
+  ['Kopyala','Copy'],
+  ['POSCAR indir','Download POSCAR'],
   ['konum','site'],
   ['Seçili','Selected'],
   ['Element','Element'],
