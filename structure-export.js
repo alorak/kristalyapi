@@ -180,10 +180,12 @@ export function xsfStructureText(model){
 
 /** VASP POSCAR text with the lattice in Å (scale 1.0) and Direct (fractional)
  * coordinates wrapped into [0,1). Atoms of one species are grouped in order of
- * first appearance, as the species/count lines require. POSCAR has no comment
- * lines, so losses are returned only. Unknown symbols (e.g. X from an old
- * symbol-less POSCAR) are kept rather than rejected. */
-export function poscarText(model,{digits=9}={}){
+ * first appearance, as the species/count lines require. sortAxis 0/1/2 orders
+ * the atoms inside each species by their wrapped x/y/z (then the other two);
+ * the default keeps the model order. POSCAR has no comment lines, so losses
+ * are returned only. Unknown symbols (e.g. X from an old symbol-less POSCAR)
+ * are kept rather than rejected. */
+export function poscarText(model,{digits=9,sortAxis=null}={}){
  if(!model||!Array.isArray(model.sites)||!model.sites.length)throw Error('Dışa aktarılacak atom yok.');
  if(model.sites.length>5000)throw Error('Dışa aktarma en çok 5000 atom içindir.');
  if(!Array.isArray(model.basis)||model.basis.length!==3||model.basis.some(v=>!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)))
@@ -191,7 +193,11 @@ export function poscarText(model,{digits=9}={}){
  for(const s of model.sites)if(![s.x,s.y,s.z].every(Number.isFinite))throw Error('Atom koordinatı sonlu olmalı: '+s.label);
  const symbol=s=>String(s.symbol||'X').replace(/[^A-Za-z]/g,'')||'X';
  const species=[...new Set(model.sites.map(symbol))];
- const groups=species.map(e=>model.sites.filter(s=>symbol(s)===e));
+ if(sortAxis!=null&&![0,1,2].includes(sortAxis))throw Error('Sıralama ekseni x, y veya z olmalı.');
+ const key=s=>[s.x,s.y,s.z].map(v=>wrap(+v));
+ const order=sortAxis==null?null:[sortAxis,...[0,1,2].filter(d=>d!==sortAxis)];
+ const byAxis=(p,q)=>{const a=key(p),b=key(q);for(const d of order){if(Math.abs(a[d]-b[d])>1e-9)return a[d]-b[d];}return 0;};
+ const groups=species.map(e=>{const list=model.sites.filter(s=>symbol(s)===e);return order?list.slice().sort(byAxis):list;});
  const num=v=>f(v,digits).padStart(digits+5);
  const width=Math.max(...species.map(e=>e.length),...groups.map(g=>String(g.length).length))+2;
  const losses=[];
@@ -202,7 +208,7 @@ export function poscarText(model,{digits=9}={}){
   ...model.basis.map(v=>v.map(num).join(' ')),
   species.map(e=>e.padStart(width)).join(''),groups.map(g=>String(g.length).padStart(width)).join(''),'Direct',
   ...groups.flat().map(s=>[s.x,s.y,s.z].map(v=>num(wrap(v))).join(' '))];
- return {text:rows.join('\n')+'\n',losses,species:species.map((e,i)=>({symbol:e,count:groups[i].length}))};
+ return {text:rows.join('\n')+'\n',losses,species:species.map((e,i)=>({symbol:e,count:groups[i].length})),sites:groups.flat()};
 }
 
 /* ---- Magnetic CIF (P1, BNS 1.1) --------------------------------------------- */
