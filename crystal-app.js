@@ -27,6 +27,7 @@ import {textOutline,svgPathData,pdfPathData,postScriptPathData,visibleLineInterv
 import {crystallographicView,rotateVector,normalizedViewSettings,DEFAULT_VIEW_SETTINGS,lightDirection,depthCueFactor,contrastingInk,RADIUS_SETS,COLOR_SCHEMES,ELEMENT_DATA_SOURCE,shannonOptions,displayRadius,schemeColor,normalizedIonicChoices} from './view-settings.js';
 import {symmetryOperations,geometryTable,geometryCsv,geometryCif,formatWithSu,hydrogenBonds} from './geometry-table.js';
 import {shelxResText,castepCellText,qeStructureInputText,xsfStructureText,magneticCifText,poscarText} from './structure-export.js';
+import {unitCellImages,axisProjection,projectionSvg,fractionalLayers} from './cell-projections.js';
 import {MIN_SLAB_VACUUM_ANGSTROM,slabAnalysis,suggestBandPath,bandCapacityAdvice,bandCapacityFrom} from './qe-electronic-setup.js';
 import {parseConvergenceView,verifyConvergenceFileHashes,renderConvergenceView} from './qe-convergence-view.js';
 import { parseDefectComparisonResult,renderDefectComparison } from './qe-defect-compare-view.js';
@@ -4211,7 +4212,7 @@ function drawHydrogenBonds(entry){
 function build(){
  radiusFallbacks=new Set();sceneBoundsCache=null;
  // Runs once this synchronous build has finished and radius fallbacks are known.
- if(typeof queueMicrotask==='function')queueMicrotask(()=>{if($('radiusNote'))updateRadiusNote();updateHydrogenBondStatus();updateClipStatus();updateSurfaceStatus();updatePoscarPreview();});
+ if(typeof queueMicrotask==='function')queueMicrotask(()=>{if($('radiusNote'))updateRadiusNote();updateHydrogenBondStatus();updateClipStatus();updateSurfaceStatus();updatePoscarPreview();updateAxisProjections();});
  const buildStarted=performance.now();
  try{state.cell=validateCell(state.cell);syncBondCutLimits();if(!Array.isArray(state.sites)||!state.sites.length)throw Error('En az bir atom gereklidir.');
  state.rep=state.rep.map(v=>clamp(Math.trunc(v)||1,1,6));
@@ -9453,8 +9454,8 @@ function exportCif(){
  if(state.cifOriginal&&!output.original)
   inform('Kristal değişti: CIF yeniden üretildi. Yazar ve yayın kaynakları korunabilir; yapıya bağlı ölçüm/rafinman kayıtları ve eski depo kimliği taşınmadı. Orijinal CIF arşivini ayrıca saklayın.');
 }
-function exportPoscar(){
- const {text,losses}=poscarText(structureExportModel(true));
+function exportPoscar(sortAxis=null){
+ const {text,losses}=poscarText(structureExportModel(true),{sortAxis});
  download('POSCAR',text);
  if(losses.length)inform('Aktarılamayanlar: '+losses.map(l=>l.tr).join(' '));
 }
@@ -9462,17 +9463,53 @@ function exportPoscar(){
    Direct (fractional) coordinates of every atom in the cell. Same layout as
    exportPoscar, 6 decimals so it fits the sidebar (the file keeps 9).
    Rendered only while the panel is open. */
+const AXIS_NAMES=['a','b','c'],AXIS_COORDS=['x','y','z'];
+function poscarSortAxis(){const v=$('poscarOrder')?.value;return v===''||v==null?null:Number(v);}
+function renderPoscarAxes(en){
+ const c=state.cell,angles=[['α',c.alpha],['β',c.beta],['γ',c.gamma]],lengths=[c.a,c.b,c.c];
+ $('poscarAxes').replaceChildren(...AXIS_NAMES.map((name,i)=>{
+  const row=document.createElement('div');row.className='poscar-axis';row.setAttribute('role','listitem');
+  const tag=document.createElement('span');tag.className='poscar-axis-name axis-'+name;tag.textContent=name;
+  const text=document.createElement('span');text.className='poscar-axis-text';
+  text.textContent=(+lengths[i]).toFixed(4)+' Å · '+angles[i][0]+' '+(+angles[i][1]).toFixed(2)+'°';
+  text.title='|'+name+'| = '+(+lengths[i]).toFixed(6)+' Å, '+angles[i][0]+' = '+(+angles[i][1]).toFixed(4)+'°';
+  const button=document.createElement('button');button.type='button';button.className='small';button.dataset.poscarView=String(i);
+  button.textContent=en?'View':'Bak';
+  button.title=en?'Turn the 3D view to look along '+name:'3B görünümü '+name+' ekseni boyunca çevir';button.setAttribute('aria-label',button.title);
+  row.append(tag,text,button);return row;
+ }));
+}
+function renderPoscarLayers(sites,axis,en){
+ const box=$('poscarLayers');
+ if(axis==null){box.hidden=true;box.replaceChildren();return;}
+ const layers=fractionalLayers(sites,axis),shown=layers.slice(0,40);
+ const head=document.createElement('strong');
+ head.textContent=(en?'Layers along ':'')+AXIS_NAMES[axis]+(en?': ':' boyunca katmanlar: ')+layers.length;
+ const list=document.createElement('ol');
+ for(const layer of shown){
+  const counts=new Map();for(const i of layer.indices){const e=sites[i].symbol;counts.set(e,(counts.get(e)||0)+1);}
+  const item=document.createElement('li');
+  item.textContent=AXIS_COORDS[axis]+' = '+layer.value.toFixed(4)+' · '+[...counts].map(([e,n])=>e+n).join(' ');
+  list.append(item);
+ }
+ box.replaceChildren(head,list);
+ if(layers.length>shown.length){const more=document.createElement('small');more.textContent='… '+(layers.length-shown.length)+(en?' more layers':' katman daha');box.append(more);}
+ box.hidden=false;
+}
 function updatePoscarPreview(){
  const panel=$('poscarPreview');if(!panel||!panel.open)return;
  const en=window.CrystalI18n?.language==='en';
  try{
-  const {text,losses,species}=poscarText(structureExportModel(true),{digits:6});
+  renderPoscarAxes(en);
+  const axis=poscarSortAxis();
+  const {text,losses,species,sites}=poscarText(structureExportModel(true),{digits:6,sortAxis:axis});
   $('poscarPreviewText').textContent=text;
+  renderPoscarLayers(sites,axis,en);
   const total=species.reduce((n,s)=>n+s.count,0);
   const summary=(en?'Unit cell: ':'Birim hücre: ')+total+(en?' atoms · ':' atom · ')+species.map(s=>s.symbol+s.count).join(' ');
   $('poscarPreviewNote').textContent=[summary,...losses.map(l=>en?l.en:l.tr)].join(' · ');
  }catch(error){
-  $('poscarPreviewText').textContent='';
+  $('poscarPreviewText').textContent='';$('poscarLayers').hidden=true;
   $('poscarPreviewNote').textContent=(en?'POSCAR view unavailable: ':'POSCAR görünümü oluşturulamadı: ')+error.message;
  }
 }
@@ -9482,6 +9519,45 @@ async function copyPoscarPreview(){
  try{await navigator.clipboard.writeText(text);inform(en?'POSCAR copied.':'POSCAR panoya kopyalandı.');}
  catch{const range=document.createRange();range.selectNodeContents($('poscarPreviewText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
   inform(en?'Clipboard blocked; text is selected, press Ctrl+C.':'Pano erişimi engellendi; metin seçildi, Ctrl+C ile kopyalayın.');}
+}
+function viewAlongLatticeAxis(axis){
+ const indices=[0,0,0];indices[axis]=1;viewAlongCrystal(indices,'direct',AXIS_NAMES[axis]);
+}
+/* a / b / c projections of one unit cell (cell-projections.js), as SVG. Drawn
+   only while the panel is open; the 3D scene is not touched. */
+function cellProjectionSet(){
+ if(state.nonPeriodic)throw Error('Periyodik olmayan yapıda birim hücre izdüşümü yoktur.');
+ const model=structureExportModel(true),atoms=unitCellImages(model.sites);
+ const radius=symbol=>clamp(atomDisplayRadius(cleanSymbol(symbol))*.42,.15,1.2);
+ return {model,projections:[0,1,2].map(axis=>axisProjection(model.basis,axis,atoms,{radius}))};
+}
+function axisProjectionCaption(p,en){return en?'Along '+p.axis+' · up: '+p.upAxis:p.axis+' boyunca · yukarı: '+p.upAxis;}
+function updateAxisProjections(){
+ const panel=$('axisProjectionPanel');if(!panel||panel.hidden)return;
+ const en=window.CrystalI18n?.language==='en',labels=$('axisProjectionLabels').checked;
+ try{
+  const {projections}=cellProjectionSet();
+  $('axisProjectionGrid').replaceChildren(...projections.map((p,i)=>{
+   const figure=document.createElement('figure');figure.className='axis-projection';
+   const button=document.createElement('button');button.type='button';button.className='axis-projection-view';button.dataset.axis=String(i);
+   button.title=en?'Turn the 3D view to look along '+p.axis:'3B görünümü '+p.axis+' ekseni boyunca çevir';
+   button.innerHTML=projectionSvg(p,{size:220,color:elementColor,labels,title:axisProjectionCaption(p,en)});
+   const caption=document.createElement('figcaption');caption.textContent=axisProjectionCaption(p,en);
+   figure.append(button,caption);return figure;
+  }));
+  const count=projections[0].atoms.filter(a=>!a.image).length;
+  $('axisProjectionStatus').textContent=(en?'Unit cell: ':'Birim hücre: ')+count+(en?' atoms (plus boundary images)':' atom (+ sınır görüntüleri)');
+ }catch(error){
+  $('axisProjectionGrid').replaceChildren();
+  $('axisProjectionStatus').textContent=(en?'Projections unavailable: ':'İzdüşüm oluşturulamadı: ')+error.message;
+ }
+}
+function exportAxisProjectionsSvg(){
+ const en=window.CrystalI18n?.language==='en',labels=$('axisProjectionLabels').checked,{projections}=cellProjectionSet(),size=260;
+ const panels=projections.map((p,i)=>projectionSvg(p,{size,color:elementColor,labels,title:axisProjectionCaption(p,en)})
+  .replace('<svg ','<svg x="'+(i*size)+'" y="0" ')+'<text x="'+(i*size+size/2)+'" y="'+(size+18)+'" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#1f3a52">'+axisProjectionCaption(p,en).replace(/[&<>]/g,'')+'</text>');
+ const text='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(3*size)+' '+(size+28)+'" width="'+(3*size)+'" height="'+(size+28)+'"><rect width="100%" height="100%" fill="#ffffff"/>'+panels.join('')+'</svg>\n';
+ download(safeName(state.name)+'-abc-projections.svg',text,'image/svg+xml;charset=utf-8');
 }
 function exportXyz(){const q=[String(atomData.length),state.name+' | visible supercell '+state.rep.join('x')];for(const a of atomData)q.push(a.site.symbol+' '+a.pos.toArray().map(v=>v.toFixed(8)).join(' '));download(safeName(state.name)+'.xyz',q.join('\n')+'\n');}
 function pdbExportText(cell,sites){
@@ -12165,7 +12241,16 @@ function bind(){
  window.addEventListener('crystal-language-change',updatePoscarPreview);
  $('poscarPreview').addEventListener('toggle',updatePoscarPreview);
  $('poscarCopy').onclick=copyPoscarPreview;
- $('poscarDownload').onclick=()=>{try{exportPoscar();}catch(error){inform(error.message);}};
+ $('poscarDownload').onclick=()=>runViewAction(()=>exportPoscar(poscarSortAxis()));
+ $('poscarOrder').addEventListener('change',updatePoscarPreview);
+ $('poscarAxes').addEventListener('click',event=>{const b=event.target.closest('[data-poscar-view]');if(b)runViewAction(()=>viewAlongLatticeAxis(Number(b.dataset.poscarView)));});
+ window.addEventListener('crystal-language-change',updateAxisProjections);
+ const setAxisProjectionPanel=open=>{$('axisProjectionPanel').hidden=!open;$('axisProjectionBtn').setAttribute('aria-expanded',String(open));$('axisProjectionBtn').setAttribute('aria-pressed',String(open));updateAxisProjections();};
+ $('axisProjectionBtn').onclick=()=>setAxisProjectionPanel($('axisProjectionPanel').hidden);
+ $('axisProjectionClose').onclick=()=>setAxisProjectionPanel(false);
+ $('axisProjectionLabels').addEventListener('change',updateAxisProjections);
+ $('axisProjectionGrid').addEventListener('click',event=>{const b=event.target.closest('[data-axis]');if(b)runViewAction(()=>viewAlongLatticeAxis(Number(b.dataset.axis)));});
+ $('axisProjectionSvg').onclick=()=>runViewAction(exportAxisProjectionsSvg);
  $('siteStyleSite').onchange=renderSiteStyleControls;
  for(const [id,field] of [['siteStyleColor','visualColor'],['siteStyleScale','visualScale'],['sitePolyColor','polyColor'],['sitePolyOpacity','polyOpacity'],['siteStyleOpacity','visualOpacity'],['siteLabelText','labelText']])
   $(id).onchange=event=>updateSiteVisual(field,event.target.value);
