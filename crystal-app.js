@@ -14,6 +14,7 @@ import {initMaterialsPage} from './materials-page.js';
 import {initMaterialsProjectPage} from './materials-project-page.js';
 import {initCrystalLlm} from './llm-crystal-page.js';
 import {matchPowderPeaks,matchReportCsv} from './xrd-peak-match-core.js';
+ import {mountRietveldP0} from './rietveld-page.js';
 import {sha256Hex} from './material-evidence-core.js';
 import {xrdAcquisitionMetadata,xrdMetadataCompatibility,xrdScanEvidence} from './xrd-acquisition-core.js';
 import { initPowderLesson,initSemiconductorLesson } from './lesson-pages.js';
@@ -6033,6 +6034,25 @@ function initStage3Analyses(){
   if(!lastXrdProfile)return inform('Önce geçerli bir XRD profili hesaplayın.');
   download('xrd_profile.csv',powderProfileCsv(lastXrdProfile),'text/csv');
  };
+ mountRietveldP0($('xrdProfileStatus'),()=>{
+   if(!measuredXrd?.sourceSha256)throw Error('Önce ölçüm CSV yükleyin.');
+   if($('xrdScattering').value!=='xray')throw Error('P0 yalnız sabit dalga boylu X-ışını verisi içindir.');
+   const acquisition=xrdAcquisitionMetadata({
+    sampleId:$('xrdSampleId').value,instrument:$('xrdInstrument').value,
+    source:$('xrdRadiation').value,wavelengthA:Number($('xrdMeasuredLambda').value),
+    kalpha2:$('xrdMeasuredKalpha2').value,calibration:$('xrdCalibration').value,
+    calibrationRef:$('xrdCalibrationRef').value,twoThetaUnit:'deg'
+   });
+   const wavelength=Number($('xrdLambda').value);
+   const gate=xrdMetadataCompatibility({scattering:'xray',wavelengthA:wavelength,modelKalpha2:$('xrdKAlpha2').checked},
+    acquisition,{operatorConfirmed:$('xrdMatchConfirmed').checked});
+   if(!gate.compatible)throw Error('Ölçüm/model uyumu doğrulanmadı: '+gate.warnings.join(' '));
+   const sites=state.symmetryEnabled?expandSites(state.sites,state.sgSetting,1000):state.sites;
+   const pattern=powderPattern(state.cell,sites,{wavelength,maxAngle:Number($('xrdAngle').value),
+    scattering:'xray',lorentzPolarization:$('xrdLp').checked});
+   const profile=powderProfile(pattern,xrdProfileOptions());
+   return {observed:measuredXrd.rows.map(r=>({...r})),model:{angles:profile.angles,intensity:profile.intensity},sha256:measuredXrd.sourceSha256};
+  });
  $('xrdMeasuredLoad').onclick=()=>$('xrdMeasuredFile').click();
  $('xrdMeasuredFile').onchange=async event=>{
   const file=event.target.files?.[0];if(!file)return;
