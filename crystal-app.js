@@ -14,7 +14,7 @@ import {initMaterialsPage} from './materials-page.js';
 import {initMaterialsProjectPage} from './materials-project-page.js';
 import {initCrystalLlm} from './llm-crystal-page.js';
 import {matchPowderPeaks,matchReportCsv} from './xrd-peak-match-core.js';
- import {mountRietveldP0} from './rietveld-page.js';
+import {mountRietveldP0} from './rietveld-page.js';
 import {sha256Hex} from './material-evidence-core.js';
 import {xrdAcquisitionMetadata,xrdMetadataCompatibility,xrdScanEvidence} from './xrd-acquisition-core.js';
 import { initPowderLesson,initSemiconductorLesson } from './lesson-pages.js';

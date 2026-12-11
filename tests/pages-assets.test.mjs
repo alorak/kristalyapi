@@ -145,7 +145,7 @@ test('P0 module graph is staged to Pages and pre-cached for offline use',()=>{
 });
 
 test('service-worker cache name changes when offline module graph changes',()=>{
- assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+'2026-12-09-poscar-abc-projections'/);
+ assert.match(sw,/CACHE_NAME=CACHE_PREFIX\+'2026-12-11-rietveld-p0'/);
  assert.match(sw,/await cache\.addAll\(APP_URLS\)/);
  assert.match(sw,/await self\.skipWaiting\?\.\(\)/);
 });
@@ -247,4 +247,14 @@ test('removed compass dropdown in visual smoke is verified without stale user-fa
   'run the visual smoke on unmerged PRs');
  assert.match(workflow,/pull_request_target:\s*\n\s*types:/,
   'keep the post-merge visual smoke');
+});
+
+
+test('Rietveld P0 modules are packaged and browser imports remain headless-compatible',()=>{
+ assert.match(editor,/^import \{mountRietveldP0\} from '\.\/rietveld-page\.js';$/m);
+ for(const file of ['rietveld-core.js','rietveld-worker.js','rietveld-page.js','crysfml08-adapter.js']){
+  assert.ok(sw.includes("'./"+file+"'"),file+' must be available offline');
+  assert.ok(pages.includes('cp '+file+' public/'+file),file+' must ship on Pages');
+  assert.ok(pages.includes('test -s public/'+file),file+' must be checked in the artifact');
+ }
 });
