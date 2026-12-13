@@ -2,7 +2,7 @@
  * Only known, same-origin application files are cached; COD and user-provided
  * Cloudflare Worker requests must never be intercepted or stored. */
 const CACHE_PREFIX='kristalyapi-shell-';
-const CACHE_NAME=CACHE_PREFIX+'2026-12-09-poscar-abc-projections';
+const CACHE_NAME=CACHE_PREFIX+'2026-12-11-rietveld-p0';
 const APP_FILES=[
  './','./index.html','./styles.css','./dft-workspace.css','./browser-dft-lab.css','./browser-dft-lab.js','./browser-tb-core.js','./gansu-local-engine.js','./gansu-geometry-scan.js',
  './vendor/gansu-lite/scf-worker.js','./vendor/gansu-lite/basis/sto-3g.gbs',
@@ -13,6 +13,7 @@ const APP_FILES=[
   './powder-indexing-core.js','./powder-indexing-page.js','./powder-indexing.css',
   './powder-auto-index-core.js',
  './semiconductor-p0.js','./semiconductor-physics-p0-core.js','./llm-crystal-core.js','./llm-crystal-page.js','./llm-markdown.js','./materials-project-core.js','./materials-project-page.js','./material-cards-core.js','./material-evidence-core.js','./bulk-study-preparation.js','./materials-page.js','./materials-tabs.js','./materials-ml-core.js','./materials-ml-page.js','./materials-ml-p1-core.js','./materials-ml-p1-page.js','./materials-ml-p12-core.js','./materials-ml-p12-page.js','./materials-ml-p12-worker.js','./materials-ml-p13-core.js','./materials-ml-p13-page.js','./materials-ml-p13-worker.js','./models/jarvis-polymorph-p12-source.json','./models/zebra-structural-p1.json','./models/matbench-expt-gap-knn-p0.json','./xrd-acquisition-core.js','./xrd-peak-match-core.js','./xrd-factor-core.js','./powder-planes-view.js',
+ './rietveld-core.js','./rietveld-worker.js','./rietveld-page.js','./crysfml08-adapter.js',
  './favicon.svg','./manifest.webmanifest',
  './vendor/three/build/three.module.js','./vendor/three/build/three.core.js',
  './vendor/three/examples/jsm/controls/OrbitControls.js',

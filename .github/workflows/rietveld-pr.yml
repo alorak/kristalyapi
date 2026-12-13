@@ -1,0 +1,26 @@
+name: Rietveld P0 regression
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'rietveld-*.js'
+      - 'crysfml08-adapter.js'
+      - 'tests/rietveld-p0.test.mjs'
+      - 'crystal-app.js'
+      - 'sw.js'
+      - '.github/workflows/rietveld-pr.yml'
+      - '.github/workflows/pages.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/rietveld-p0.test.mjs
